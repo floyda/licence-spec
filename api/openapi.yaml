@@ -4,7 +4,11 @@ info:
   version: 1.0.0
   description: >
     Issues signed licence files. SPEC.md defines the file format, the value
-    rules and the order in which a request is checked.
+    rules and the order in which a request is checked. The schemas here are
+    informative: SPEC.md section 6.2 decides which reason code a request gets
+    and in what order, and every time must be a plain integer (no fraction,
+    exponent or sign), which JSON Schema cannot express. In real use the
+    service sits behind a proxy that provides TLS.
 servers:
   - url: http://localhost:8080
 security:
@@ -16,7 +20,8 @@ paths:
       summary: Issue a licence
       description: >
         The same request always gets a byte-identical licence while the
-        signing key is unchanged.
+        signing key is unchanged. Checks run in the order of SPEC.md section
+        8.3: token, content type, body size and encoding, then the request.
       requestBody:
         required: true
         content:
@@ -111,6 +116,7 @@ components:
             - MALFORMED_REQUEST
             - BAD_VALUE
             - BAD_WINDOW
+            - WINDOW_TOO_LONG
             - TOO_MANY_ENTITLEMENTS
             - DUPLICATE_ENTITLEMENT
             - ENTITLEMENT_OUTSIDE_LICENCE
