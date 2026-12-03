@@ -369,3 +369,62 @@ Only format version 1 exists. A later version will use a new value of `v`. A ver
 Keys rotate without a format change: a new key gets a new `kid`, and verifiers add its public key to their trusted key set.
 
 ## Appendix A: Worked example
+
+This example is complete and can be checked byte for byte. It uses the test key from RFC 8032, section 7.1, test 1. **That key's secret is public. Never trust it in production.**
+
+**Key.** As a trusted key set (section 8.2):
+
+```json
+{"keys":[{"kty":"OKP","crv":"Ed25519","kid":"rfc8032-test1","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}]}
+```
+
+**Request**, as sent (entitlements deliberately not sorted):
+
+```json
+{"dev":"device-0001","nbf":1767225600,"exp":1769904000,"ent":[{"name":"export-pdf"},{"name":"beta-sync","nbf":1767225600,"exp":1767830400}]}
+```
+
+`nbf` is 2026-01-01T00:00:00Z, `exp` is 2026-02-01T00:00:00Z, and `beta-sync` ends at 2026-01-08T00:00:00Z.
+
+**Normalised request**, canonical form (section 3.5). Its SHA-256, in base64url, is the licence ID:
+
+```
+{"dev":"device-0001","ent":[{"exp":1767830400,"name":"beta-sync","nbf":1767225600},{"name":"export-pdf"}],"exp":1769904000,"nbf":1767225600}
+```
+
+```
+lid = 35mgbZ5GfbOvc_JbFUndpWDmlwCpoh1xlWp9ModCmt0
+```
+
+**Header**, canonical form:
+
+```
+{"alg":"Ed25519","kid":"rfc8032-test1","typ":"licence+jws"}
+```
+
+**Payload**, canonical form:
+
+```
+{"dev":"device-0001","ent":[{"exp":1767830400,"name":"beta-sync","nbf":1767225600},{"name":"export-pdf"}],"exp":1769904000,"lid":"35mgbZ5GfbOvc_JbFUndpWDmlwCpoh1xlWp9ModCmt0","nbf":1767225600,"v":1}
+```
+
+**Signing input** (section 3.6):
+
+```
+eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicmZjODAzMi10ZXN0MSIsInR5cCI6ImxpY2VuY2UrandzIn0.eyJkZXYiOiJkZXZpY2UtMDAwMSIsImVudCI6W3siZXhwIjoxNzY3ODMwNDAwLCJuYW1lIjoiYmV0YS1zeW5jIiwibmJmIjoxNzY3MjI1NjAwfSx7Im5hbWUiOiJleHBvcnQtcGRmIn1dLCJleHAiOjE3Njk5MDQwMDAsImxpZCI6IjM1bWdiWjVHZmJPdmNfSmJGVW5kcFdEbWx3Q3BvaDF4bFdwOU1vZENtdDAiLCJuYmYiOjE3NjcyMjU2MDAsInYiOjF9
+```
+
+**Licence file**, 431 bytes, no trailing newline:
+
+```
+eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoicmZjODAzMi10ZXN0MSIsInR5cCI6ImxpY2VuY2UrandzIn0.eyJkZXYiOiJkZXZpY2UtMDAwMSIsImVudCI6W3siZXhwIjoxNzY3ODMwNDAwLCJuYW1lIjoiYmV0YS1zeW5jIiwibmJmIjoxNzY3MjI1NjAwfSx7Im5hbWUiOiJleHBvcnQtcGRmIn1dLCJleHAiOjE3Njk5MDQwMDAsImxpZCI6IjM1bWdiWjVHZmJPdmNfSmJGVW5kcFdEbWx3Q3BvaDF4bFdwOU1vZENtdDAiLCJuYmYiOjE3NjcyMjU2MDAsInYiOjF9.IailDh78OE1XqlMLTA7FCqvQ-aknsV1_3TJMlqWYp9f2NCb7R00If3GjXtaE8aIepPO8hxQxZoDMWHqXq0DNBQ
+```
+
+**Expected results** with `--device-id device-0001` and no state file:
+
+| `--now` | Result |
+|---|---|
+| `1767225600` | Valid. `active` is `["beta-sync","export-pdf"]`. |
+| `1767830400` | Valid. `active` is `["export-pdf"]`: `beta-sync` has ended. |
+| `1769904000` | Rejected as `EXPIRED`. |
+| `1767225600` with `--device-id device-0002` | Rejected as `WRONG_DEVICE`. |
