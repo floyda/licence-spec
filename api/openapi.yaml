@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: licence-signd
+  version: 1.0.0
+  description: >
+    Issues signed licence files. SPEC.md defines the file format, the value
+    rules and the order in which a request is checked.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearer: []
+paths:
+  /licences:
+    post:
+      operationId: issueLicence
+      summary: Issue a licence
+      description: >
+        The same request always gets a byte-identical licence while the
+        signing key is unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenceRequest"
+      responses:
+        "200":
+          description: The licence file, a compact JWS.
+          content:
+            application/jose:
+              schema:
+                type: string
+                pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "502":
+          $ref: "#/components/responses/Error"
+  /healthz:
+    get:
+      operationId: health
+      summary: Liveness check
+      security: []
+      responses:
+        "200":
+          description: The service is up.
+          content:
+            text/plain:
+              schema:
+                type: string
+                const: ok
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: The request was refused. `code` says why.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Name:
+      type: string
+      pattern: "^[A-Za-z0-9._-]{1,64}$"
+    Time:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+    Entitlement:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/Name"
+        nbf:
+          $ref: "#/components/schemas/Time"
+        exp:
+          $ref: "#/components/schemas/Time"
+      dependentRequired:
+        nbf: [exp]
+        exp: [nbf]
+    LicenceRequest:
+      type: object
+      additionalProperties: false
+      required: [dev, nbf, exp, ent]
+      properties:
+        dev:
+          $ref: "#/components/schemas/Name"
+        nbf:
+          $ref: "#/components/schemas/Time"
+        exp:
+          $ref: "#/components/schemas/Time"
+        ent:
+          type: array
+          maxItems: 64
+          items:
+            $ref: "#/components/schemas/Entitlement"
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - MALFORMED_REQUEST
+            - BAD_VALUE
+            - BAD_WINDOW
+            - TOO_MANY_ENTITLEMENTS
+            - DUPLICATE_ENTITLEMENT
+            - ENTITLEMENT_OUTSIDE_LICENCE
+            - SIGNER_FAILED
+            - UNAUTHORIZED
+        message:
+          type: string
