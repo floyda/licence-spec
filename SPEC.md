@@ -117,7 +117,7 @@ These rules apply to every JSON text in this specification: the header, the payl
 - No object has two members with the same name, compared after decoding escapes.
 - Every value this specification calls a plain integer is a JSON number written as a plain integer (section 2). `1767225600.0`, `1.7672256e9` and `-1` are not plain integers. `true` and `false` are never integers.
 - Members not listed in this specification are not allowed.
-- Implementations read integers from their text, so that a very long run of digits is reported by the rules here and never crashes a parser. JSON nested more than 16 levels deep is malformed, and never crashes a parser. A payload that is not acceptable JSON under this section, including one nested too deeply, is `MALFORMED` at check 6, whatever its `v`.
+- Implementations read integers from their text, so that a very long run of digits is reported by the rules here and never crashes a parser. JSON nested more than 16 levels deep is malformed, and never crashes a parser. A payload whose text is not strict JSON as the first rule of this section defines it, or that is nested more than 16 levels deep, counting the outermost value as level 1, is `MALFORMED` at check 6, whatever its `v`.
 
 The verifier does not require canonical form: the order of members and the whitespace inside a decoded header or payload do not matter. A verifier compares decoded string values; how a string is escaped in the text does not matter. (The file itself has no whitespace, because every part is base64url.)
 
@@ -181,7 +181,7 @@ The verifier runs these checks in order and **stops at the first failure**. That
 | 3 | `alg` is exactly `"Ed25519"` and `typ` is exactly `"licence+jws"`. | `BAD_ALG` |
 | 4 | `kid` is the key ID of a key in the trusted key set. | `UNKNOWN_KEY` |
 | 5 | The signature is valid, under that key, over the signing input exactly as received. Checked **before** the payload is decoded or parsed. | `BAD_SIGNATURE` |
-| 6 | The payload decodes to strict UTF-8 JSON, is an object with no duplicate member names, and has a member `v` that is a plain integer no greater than 9007199254740991. The no-duplicate-names rule applies to every object in the payload, not only the outermost. No other rule of sections 3.7 and 3.8 applies at this check. | `MALFORMED` |
+| 6 | The payload decodes to strict UTF-8 JSON, is an object with no duplicate member names, and has a member `v` that is a plain integer no greater than 9007199254740991. The no-duplicate-names rule applies to every object in the payload, not only the outermost. Of the other rules of sections 3.7 and 3.8, only the nesting limit applies at this check. | `MALFORMED` |
 | 7 | `v` is a supported format version. Version 1 is the only one. | `UNSUPPORTED_VERSION` |
 | 8 | Every other rule of sections 3.4, 3.7 and 3.8, listed in full: exactly the members of section 3.4, of the right types; times as plain integers within range; `exp` greater than `nbf` for the licence and for every entitlement with a window; `dev`, entitlement names and `lid` in the right format; at most 64 entitlements, sorted and unique; each entitlement with both or neither of `nbf` and `exp`. | `MALFORMED` |
 | 9 | `dev` equals this device's ID. | `WRONG_DEVICE` |
