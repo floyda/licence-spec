@@ -117,9 +117,9 @@ These rules apply to every JSON text in this specification: the header, the payl
 - No object has two members with the same name, compared after decoding escapes.
 - Every value this specification calls a plain integer is a JSON number written as a plain integer (section 2). `1767225600.0`, `1.7672256e9` and `-1` are not plain integers. `true` and `false` are never integers.
 - Members not listed in this specification are not allowed.
-- Implementations read integers from their text, so that a very long run of digits is reported by the rules here and never crashes a parser. Deeply nested JSON is malformed, and never crashes a parser.
+- Implementations read integers from their text, so that a very long run of digits is reported by the rules here and never crashes a parser. Deeply nested JSON is malformed, and never crashes a parser. A payload that is not acceptable JSON under this section, including one nested too deeply, is `MALFORMED` at check 6, whatever its `v`.
 
-The verifier does not require canonical form: the order of members and the whitespace inside a decoded header or payload do not matter. (The file itself has no whitespace, because every part is base64url.)
+The verifier does not require canonical form: the order of members and the whitespace inside a decoded header or payload do not matter. A verifier compares decoded string values; how a string is escaped in the text does not matter. (The file itself has no whitespace, because every part is base64url.)
 
 ### 3.8 Value rules
 
@@ -181,7 +181,7 @@ The verifier runs these checks in order and **stops at the first failure**. That
 | 3 | `alg` is exactly `"Ed25519"` and `typ` is exactly `"licence+jws"`. | `BAD_ALG` |
 | 4 | `kid` is the key ID of a key in the trusted key set. | `UNKNOWN_KEY` |
 | 5 | The signature is valid, under that key, over the signing input exactly as received. Checked **before** the payload is decoded or parsed. | `BAD_SIGNATURE` |
-| 6 | The payload decodes to strict UTF-8 JSON, is an object with no duplicate member names, and has a member `v` that is a plain integer no greater than 9007199254740991. No other rule of sections 3.7 and 3.8 applies at this check. | `MALFORMED` |
+| 6 | The payload decodes to strict UTF-8 JSON, is an object with no duplicate member names, and has a member `v` that is a plain integer no greater than 9007199254740991. The no-duplicate-names rule applies to every object in the payload, not only the outermost. No other rule of sections 3.7 and 3.8 applies at this check. | `MALFORMED` |
 | 7 | `v` is a supported format version. Version 1 is the only one. | `UNSUPPORTED_VERSION` |
 | 8 | Every other rule of sections 3.4, 3.7 and 3.8, listed in full: exactly the members of section 3.4, of the right types; times as plain integers within range; `exp` greater than `nbf` for the licence and for every entitlement with a window; `dev`, entitlement names and `lid` in the right format; at most 64 entitlements, sorted and unique; each entitlement with both or neither of `nbf` and `exp`. | `MALFORMED` |
 | 9 | `dev` equals this device's ID. | `WRONG_DEVICE` |
@@ -231,7 +231,7 @@ An issuing request is a JSON object with exactly these members, following sectio
 
 ### 6.2 Checks, in order
 
-The issuer runs these checks in order and **stops at the first failure**.
+The issuer runs these checks in order and **stops at the first failure**. The issuer makes no call to the signer for a request it refuses at checks 1 to 7.
 
 | # | Check | Refused with |
 |---|---|---|
@@ -336,6 +336,7 @@ The verifier validates every argument and reads the key set and the state file *
   - If the file does not exist, there is no last time seen.
   - Otherwise it must be JSON following section 3.7: an object with exactly one member, `last_seen`, whose value is a time (section 3.8). Anything else, including an empty file, is a usage error.
   - The verifier holds an exclusive lock on `<state.json>.lock` from reading the state until it has written it, so two runs cannot interleave.
+  - If the state file or its lock cannot be opened or created for any reason other than the state file not existing, the run is a usage error.
   - When the last time seen changes (section 5.4), the verifier writes a temporary file in the same directory and renames it over the state file, so a crash cannot leave it half-written. If that fails, it is a usage error.
 
 Output: one line of JSON on stdout, then a newline:
