@@ -117,7 +117,7 @@ These rules apply to every JSON text in this specification: the header, the payl
 - No object has two members with the same name, compared after decoding escapes.
 - Every value this specification calls a plain integer is a JSON number written as a plain integer (section 2). `1767225600.0`, `1.7672256e9` and `-1` are not plain integers. `true` and `false` are never integers.
 - Members not listed in this specification are not allowed.
-- Implementations read integers from their text, so that a very long run of digits is reported by the rules here and never crashes a parser. Deeply nested JSON is malformed, and never crashes a parser. A payload that is not acceptable JSON under this section, including one nested too deeply, is `MALFORMED` at check 6, whatever its `v`.
+- Implementations read integers from their text, so that a very long run of digits is reported by the rules here and never crashes a parser. JSON nested more than 16 levels deep is malformed, and never crashes a parser. A payload that is not acceptable JSON under this section, including one nested too deeply, is `MALFORMED` at check 6, whatever its `v`.
 
 The verifier does not require canonical form: the order of members and the whitespace inside a decoded header or payload do not matter. A verifier compares decoded string values; how a string is escaped in the text does not matter. (The file itself has no whitespace, because every part is base64url.)
 
