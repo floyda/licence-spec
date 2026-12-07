@@ -72,7 +72,7 @@ For a given request and signer key, the issuer's output is byte for byte the lic
 
 ## AC-17: Strict about the unknown
 
-A correctly signed licence with an unknown format version is rejected as `UNSUPPORTED_VERSION`, whatever other members it has. A correctly signed licence of a known version with a member that `SPEC.md` does not list is rejected as `MALFORMED`.
+A correctly signed licence with an unknown format version is rejected as `UNSUPPORTED_VERSION`, whatever other members it has (a payload that is not strict JSON, or is nested too deeply, is `MALFORMED` first: section 3.7). A correctly signed licence of a known version with a member that `SPEC.md` does not list is rejected as `MALFORMED`.
 
 ## AC-18: Invalid requests refused
 
